@@ -60,7 +60,7 @@ class ExpenseTypeService:
                
             ).all()
             for expense in expenses:
-                if (expense.year == today.year and expense.month >= today.month) or expense.month > today.month:
+                if expense.year > today.year or (expense.year == today.year and expense.month >= today.month):
                     ExpenseService.update(expense.id, {'value': data['base_value']}, user_id=user_id)
 
         db.session.add(obj)

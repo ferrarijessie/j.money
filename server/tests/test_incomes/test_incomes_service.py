@@ -94,13 +94,30 @@ class TestIncomeTypeService:
             base_value=100,
             user_id=user.id
         )
+        today = datetime.today()
         income = income_factory.create(
             type_id=income_type.id, 
             value=income_type.base_value,
-            month=datetime.today().month,
-            year=datetime.today().year,
+            month=today.month,
+            year=today.year,
             received=False
         )
+        next_year_income = income_factory.create(
+            type_id=income_type.id,
+            value=income_type.base_value,
+            month=1,
+            year=today.year + 1,
+            received=False
+        )
+        previous_month_income = None
+        if today.month > 1:
+            previous_month_income = income_factory.create(
+                type_id=income_type.id,
+                value=income_type.base_value,
+                month=today.month - 1,
+                year=today.year,
+                received=False
+            )
 
         result = IncomeTypeService.update(
             income.type_id, 
@@ -109,9 +126,14 @@ class TestIncomeTypeService:
         )
 
         income = IncomeService.get_one(id=income.id, user_id=user.id)
+        next_year_income = IncomeService.get_one(id=next_year_income.id, user_id=user.id)
         
         assert result.base_value == 200
         assert income.value == 200
+        assert next_year_income.value == 200
+        if previous_month_income:
+            previous_month_income = IncomeService.get_one(id=previous_month_income.id, user_id=user.id)
+            assert previous_month_income.value == 100
 
     def test_delete_non_existen(self, client, income_type_factory):
         income_type = income_type_factory.create()

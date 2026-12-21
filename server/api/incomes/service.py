@@ -54,7 +54,7 @@ class IncomeTypeService:
                
             ).all()
             for income in incomes:
-                if (income.year == today.year and income.month >= today.month) or income.month > today.month:
+                if income.year > today.year or (income.year == today.year and income.month >= today.month):
                     IncomeService.update(income.id, {'value': data['base_value']}, user_id=user_id)
 
 
