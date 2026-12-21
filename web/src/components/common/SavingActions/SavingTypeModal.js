@@ -14,7 +14,7 @@ import { Field, change, reduxForm } from "redux-form";
 import { connect } from "react-redux";
 import { toaster, ToasterContainer } from "baseui/toast";
 
-import { renderField, renderCheckboxField } from "../formComponents";
+import { renderField, renderCheckboxField, renderDateField } from "../formComponents";
 import { gridOverrides, toasterOverrides, checkboxItemOverrides } from '../styles/globalStyles';
 
 import { useSavingTypePost } from "../../../hooks/savingTypes/useSavingTypePost";
@@ -30,6 +30,7 @@ let SavingTypeModal = ({
     handleSubmit,
 }) => {
     const [isLoading, setIsLoading] = React.useState(false);
+    const [recurrent, setRecurrent] = React.useState(false);
 
     const { mutateAsync: addSavingTypeRequest } = useSavingTypePost();
     const { mutateAsync: editSavingTypeRequest } = useSavingTypePut();
@@ -37,10 +38,28 @@ let SavingTypeModal = ({
     const onSubmit = async (values) => {
         setIsLoading(true);
 
+        const isRecurrent = !!recurrent;
+        let endDate = null;
+        if (isRecurrent && values.endDate) {
+            const rawDate = Array.isArray(values.endDate) ? values.endDate[0] : values.endDate;
+            if (rawDate) {
+                if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
+                    const year = rawDate.getFullYear();
+                    const month = String(rawDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(rawDate.getDate()).padStart(2, '0');
+                    endDate = `${year}-${month}-${day}`;
+                } else {
+                    endDate = rawDate;
+                }
+            }
+        }
+
         const payload = {
             'name': values.name,
             'active': values.active,
-            'baseValue': values.baseValue
+            'recurrent': isRecurrent,
+            'baseValue': values.baseValue,
+            'endDate': endDate
         }
 
         try {
@@ -67,11 +86,24 @@ let SavingTypeModal = ({
         input.onChange(value);
     };
 
+    const handleRecurrentChange = (event, input) => {
+        const checked = typeof event === 'boolean' ? event : !!event?.target?.checked;
+        input.onChange(checked);
+        setRecurrent(checked);
+    };
+
     React.useEffect(() => {
         if (savingType !== null) {
             dispatch(change('savingTypeForm', 'name', savingType["name"]));
             dispatch(change('savingTypeForm', 'active', savingType["active"]));
+            dispatch(change('savingTypeForm', 'recurrent', savingType["recurrent"]));
             dispatch(change('savingTypeForm', 'baseValue', savingType["baseValue"]));
+            dispatch(change('savingTypeForm', 'endDate', savingType["endDate"] ? new Date(`${savingType["endDate"]}T00:00:00`) : null));
+            setRecurrent(!!savingType["recurrent"]);
+        }
+        else {
+            dispatch(change('savingTypeForm', 'recurrent', false));
+            setRecurrent(false);
         }
     }, [savingType, dispatch]);
 
@@ -108,10 +140,31 @@ let SavingTypeModal = ({
                             />
                         </FlexGridItem>
                     </FlexGrid>
+                    <FlexGrid flexGridColumnCount={3} flexGridColumnGap={"5px"} {...gridOverrides}>
+                        <FlexGridItem {...checkboxItemOverrides}>
+                            <Field
+                                name="recurrent"
+                                type="checkbox"
+                                component={renderCheckboxField}
+                                label="Recurrent"
+                                handleCheckboxChange={handleRecurrentChange}
+                            />
+                        </FlexGridItem>
+                        {recurrent && (
+                            <FlexGridItem>
+                                <Field
+                                    name="endDate"
+                                    type="date"
+                                    component={renderDateField}
+                                    label="End Date"
+                                />
+                            </FlexGridItem>
+                        )}
+                    </FlexGrid>
                     <Field 
                         name="baseValue"
                         component={renderField}
-                        label="Base Value *"
+                        label={recurrent ? "Base Value *" : "Base Value"}
                     />
                 </ModalBody>
                 <ModalFooter>
@@ -133,6 +186,10 @@ const validate = (values) => {
     
     if (!values.name) {
         errors.name = 'Required';
+    }
+
+    if (values.recurrent && !values.baseValue) {
+        errors.baseValue = 'Required';
     }
     
     return errors;

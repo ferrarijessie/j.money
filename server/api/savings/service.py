@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from database import db
 
 from .model import (
@@ -49,9 +51,21 @@ class SavingTypeService:
     @staticmethod
     def update(id: int, data: SavingTypeInterface, user_id: int):
         obj = SavingTypeService.get_one(id, user_id=user_id)
+        current_base_value = obj.base_value
 
         for key, value in data.items():
             setattr(obj, key, value)
+
+        if current_base_value != data.get('base_value', 0):
+            today = datetime.today()
+            savings = SavingValue.query.filter(
+                SavingValue.type_id == id,
+                SavingValue.year >= today.year,
+                SavingValue.used != True
+            ).all()
+            for saving in savings:
+                if (saving.year == today.year and saving.month >= today.month) or saving.month > today.month:
+                    SavingValueService.update(saving.id, {'value': data['base_value']}, user_id=user_id)
 
         db.session.add(obj)
         db.session.commit()
@@ -84,6 +98,7 @@ class SavingValueService:
 
     @staticmethod
     def get_savings_summary_list(year: int, month: int, user_id: int):
+        SavingValueService._ensure_recurrent_values(year, month, user_id)
         savings_summary = []
         saving_types = SavingTypeService.get_active(user_id=user_id)
 
@@ -110,6 +125,7 @@ class SavingValueService:
 
     @staticmethod
     def get_all_by_date(year: int, month: int, user_id: int):
+        SavingValueService._ensure_recurrent_values(year, month, user_id)
         return db.session.query(SavingValue).join(SavingType).filter(
             SavingType.user_id == user_id,
             SavingValue.year == year,
@@ -118,6 +134,7 @@ class SavingValueService:
 
     @staticmethod
     def get_unused_by_date(year: int, month: int, user_id: int):
+        SavingValueService._ensure_recurrent_values(year, month, user_id)
         return db.session.query(SavingValue).join(SavingType).filter(
             SavingValue.used == False,
             SavingValue.year == year,
@@ -189,6 +206,37 @@ class SavingValueService:
             SavingValue.year < year,
         ).all()
         return selected_year + previous_year
+
+    @staticmethod
+    def _ensure_recurrent_values(year: int, month: int, user_id: int):
+        saving_types = SavingTypeService.get_active(user_id=user_id)
+
+        for saving_type in saving_types:
+            if saving_type.recurrent:
+                SavingValueService._get_or_create(saving_type, year, month)
+
+    @staticmethod
+    def _get_or_create(saving_type: SavingType, year: int, month: int):
+        saving = SavingValue.query.filter(
+            SavingValue.type_id == saving_type.id,
+            SavingValue.month == month,
+            SavingValue.year == year
+        ).first()
+
+        if not saving:
+            if saving_type.end_date and datetime(year, month, 1).date() > saving_type.end_date:
+                return None
+
+            data = SavingValueInterface({
+                "type_id": saving_type.id,
+                "value": saving_type.base_value or 0,
+                "month": month,
+                "year": year,
+                "used": False,
+            })
+            saving = SavingValueService.create(data)
+
+        return saving
 
     @staticmethod
     def _get_balance_by_type_and_date(type_id: int, year: int, month: int):

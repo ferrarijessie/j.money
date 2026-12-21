@@ -1,5 +1,6 @@
 import React from "react";
 import { useParams } from 'react-router';
+import moment from "moment";
 
 import { FlexGrid, FlexGridItem } from "baseui/flex-grid";
 import { Button, SIZE } from "baseui/button";
@@ -132,8 +133,16 @@ const SavingTypeDetails = () => {
                             <DetailsTextUI>{savingTypeData.active ? 'Yes' : 'No'}</DetailsTextUI>
                         </FlexGridItem>
                         <FlexGridItem>
+                            <DetailsLabelTextUI>Recurrent</DetailsLabelTextUI>
+                            <DetailsTextUI>{savingTypeData.recurrent ? 'Yes' : 'No'}</DetailsTextUI>
+                        </FlexGridItem>
+                        <FlexGridItem>
                             <DetailsLabelTextUI>Base Value</DetailsLabelTextUI>
                             <DetailsTextUI>{!!savingTypeData.baseValue ? `R$ ${savingTypeData.baseValue.toFixed(2)}` : '-'}</DetailsTextUI>
+                        </FlexGridItem>
+                        <FlexGridItem>
+                            <DetailsLabelTextUI>End Date</DetailsLabelTextUI>
+                            <DetailsTextUI>{savingTypeData.endDate ? moment(savingTypeData.endDate).format("DD/MM/YYYY") : '-'}</DetailsTextUI>
                         </FlexGridItem>
                     </FlexGrid>
                     <SavingValuesTable 
