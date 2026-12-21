@@ -106,13 +106,30 @@ class TestExpenseTypeService:
             base_value=100,
             user_id=user.id
         )
+        today = datetime.today()
         expense = expense_factory.create(
             type_id=expense_type.id, 
             value=expense_type.base_value,
-            month=datetime.today().month,
-            year=datetime.today().year,
+            month=today.month,
+            year=today.year,
             paid=False
         )
+        next_year_expense = expense_factory.create(
+            type_id=expense_type.id,
+            value=expense_type.base_value,
+            month=1,
+            year=today.year + 1,
+            paid=False
+        )
+        previous_month_expense = None
+        if today.month > 1:
+            previous_month_expense = expense_factory.create(
+                type_id=expense_type.id,
+                value=expense_type.base_value,
+                month=today.month - 1,
+                year=today.year,
+                paid=False
+            )
 
         result = ExpenseTypeService.update(
             expense.type_id, 
@@ -121,9 +138,14 @@ class TestExpenseTypeService:
         )
 
         expense = ExpenseService.get_one(id=expense.id, user_id=user.id)
+        next_year_expense = ExpenseService.get_one(id=next_year_expense.id, user_id=user.id)
         
         assert result.base_value == 200
         assert expense.value == 200
+        assert next_year_expense.value == 200
+        if previous_month_expense:
+            previous_month_expense = ExpenseService.get_one(id=previous_month_expense.id, user_id=user.id)
+            assert previous_month_expense.value == 100
 
     def test_create_with_end_date(self, client, user_factory):
         user = user_factory.create()

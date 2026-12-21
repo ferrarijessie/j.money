@@ -132,6 +132,13 @@ class TestSavingTypeService:
             year=today.year,
             month=today.month
         )
+        next_year_saving = saving_value_factory.create(
+            value=100,
+            used=False,
+            type_id=saving_type.id,
+            year=today.year + 1,
+            month=1
+        )
         used_saving = saving_value_factory.create(
             value=100,
             used=True,
@@ -139,6 +146,15 @@ class TestSavingTypeService:
             year=today.year,
             month=today.month
         )
+        previous_month_saving = None
+        if today.month > 1:
+            previous_month_saving = saving_value_factory.create(
+                value=100,
+                used=False,
+                type_id=saving_type.id,
+                year=today.year,
+                month=today.month - 1
+            )
 
         SavingTypeService.update(
             saving_type.id,
@@ -147,7 +163,10 @@ class TestSavingTypeService:
         )
 
         assert SavingValueService.get_one(future_saving.id, user_id=saving_type.user_id).value == 250
+        assert SavingValueService.get_one(next_year_saving.id, user_id=saving_type.user_id).value == 250
         assert SavingValueService.get_one(used_saving.id, user_id=saving_type.user_id).value == 100
+        if previous_month_saving:
+            assert SavingValueService.get_one(previous_month_saving.id, user_id=saving_type.user_id).value == 100
     
     def test_delete_non_existent(self, client, saving_type_factory):
         saving_type = saving_type_factory.create()

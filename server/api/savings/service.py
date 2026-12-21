@@ -64,7 +64,7 @@ class SavingTypeService:
                 SavingValue.used != True
             ).all()
             for saving in savings:
-                if (saving.year == today.year and saving.month >= today.month) or saving.month > today.month:
+                if saving.year > today.year or (saving.year == today.year and saving.month >= today.month):
                     SavingValueService.update(saving.id, {'value': data['base_value']}, user_id=user_id)
 
         db.session.add(obj)
