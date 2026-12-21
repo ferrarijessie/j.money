@@ -15,8 +15,8 @@ import { toaster, ToasterContainer } from "baseui/toast";
 import { change, reset, reduxForm, Field } from 'redux-form';
 import { connect } from 'react-redux';
 
-import { renderField, renderSelectField } from '../formComponents';
-import { gridOverrides, toasterOverrides } from '../styles/globalStyles';
+import { renderField, renderSelectField, renderCheckboxField } from '../formComponents';
+import { gridOverrides, toasterOverrides, checkboxItemOverrides } from '../styles/globalStyles';
 
 import { useExpensePost } from "../../../hooks/expenses/useExpensePost"; 
 import { useExpensePut } from "../../../hooks/expenses/useExpensePut";
@@ -54,7 +54,8 @@ let ExpenseModal = ({
             'year': values.year,
             'month': values.month[0].id,
             'typeId': values.expenseType[0].id,
-            'value': values.value
+            'value': values.value,
+            'paid': !!values.paid
         };
 
         try {
@@ -76,22 +77,46 @@ let ExpenseModal = ({
         }   
     };
 
-    const options = expenseTypes?.map(eType => ({
-        label: eType['name'],
-        id: eType['id'],
-        baseValue: eType['baseValue']
-    }));
+    const options = React.useMemo(
+        () => (expenseTypes || []).map(eType => ({
+            label: eType['name'],
+            id: eType['id'],
+            baseValue: eType['baseValue']
+        })),
+        [expenseTypes]
+    );
 
-    const months = moment.months();
-    const monthOptions = months.map((month, index) => ({
-        label: month,
-        id: index+1,
-    }));
+    const monthOptions = React.useMemo(
+        () => moment.months().map((month, index) => ({
+            label: month,
+            id: index+1,
+        })),
+        []
+    );
+
+    const handleCheckboxChange = (event, input) => {
+        input.onChange(!!event?.target?.checked);
+    };
+
+    const getPaidValue = (item) => {
+        if (!item) {
+            return false;
+        }
+        if (typeof item.paid === 'boolean') {
+            return item.paid;
+        }
+        return !!item.status;
+    };
     
     React.useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
         if (!!expenseTypeInitial) {
             dispatch(change('expenseForm', 'expenseType', [options.find(e => e.id === expenseTypeInitial.id)]));
             dispatch(change('expenseForm', 'value', expenseTypeInitial.baseValue.toFixed(2)));
+            dispatch(change('expenseForm', 'paid', getPaidValue(expense)));
         }
 
         else if (!!expense) {
@@ -99,13 +124,15 @@ let ExpenseModal = ({
             dispatch(change('expenseForm', 'value', expense['value'].toFixed(2)));
             dispatch(change('expenseForm', 'month', [monthOptions.find(m => m.id === expense['month'])]));
             dispatch(change('expenseForm', 'year', expense['year']));
+            dispatch(change('expenseForm', 'paid', getPaidValue(expense)));
         }
         else {
             const monthVal = !!selectedMonth ? parseInt(selectedMonth) : parseInt(moment().format('MM'));
             dispatch(change('expenseForm', 'month',  [monthOptions.find(m => m.id === monthVal)]));
             dispatch(change('expenseForm', 'year', !!selectedYear ? selectedYear : moment().format('YYYY')));
+            dispatch(change('expenseForm', 'paid', false));
         }
-    }, [dispatch, monthOptions, expenseTypeInitial, options, expense, selectedMonth, selectedYear]);
+    }, [isOpen, dispatch, monthOptions, expenseTypeInitial, options, expense, selectedMonth, selectedYear]);
 
     return (
         <>
@@ -165,6 +192,18 @@ let ExpenseModal = ({
                                 type="number"
                                 component={renderField}
                                 label="Year"
+                            />
+                        </FlexGridItem>
+                    </FlexGrid>
+
+                    <FlexGrid flexGridColumnCount={2} flexGridColumnGap={"5px"} {...gridOverrides}>
+                        <FlexGridItem {...checkboxItemOverrides}>
+                            <Field
+                                name="paid"
+                                type="checkbox"
+                                component={renderCheckboxField}
+                                label="Mark as paid"
+                                handleCheckboxChange={handleCheckboxChange}
                             />
                         </FlexGridItem>
                     </FlexGrid>
