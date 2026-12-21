@@ -5,6 +5,8 @@ import { Button, SIZE } from "baseui/button";
 import { FlexGrid, FlexGridItem } from "baseui/flex-grid";
 import { TableBuilder, TableBuilderColumn } from "baseui/table-semantic";
 
+import moment from "moment";
+
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTrash, faEye } from '@fortawesome/free-solid-svg-icons';
 
@@ -96,8 +98,14 @@ const SavingTypesTable = ({
             <TableBuilderColumn id="active" header="Active" sortable>
                 {(row) => row["active"] === true ? "Yes" : "No"}
             </TableBuilderColumn>
+            <TableBuilderColumn id="recurrent" header="Recurrent" sortable>
+                {(row) => row["recurrent"] === true ? "Yes" : "No"}
+            </TableBuilderColumn>
             <TableBuilderColumn id="baseValue" header="Base Value" sortable>
                 {(row) => row["baseValue"] ? `R$ ${row["baseValue"].toFixed(2)}` : "-"}
+            </TableBuilderColumn>
+            <TableBuilderColumn id="endDate" header="End Date" sortable>
+                {(row) => row["endDate"] ? moment(row["endDate"]).format("DD/MM/YYYY") : "-"}
             </TableBuilderColumn>
             <TableBuilderColumn id="actions">
                 {(row) => savingTypeActions(row)}

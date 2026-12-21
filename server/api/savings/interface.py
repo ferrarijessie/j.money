@@ -1,10 +1,15 @@
+from datetime import date
+from typing import NotRequired, Optional
+
 from mypy_extensions import TypedDict
 
 
 class SavingTypeInterface(TypedDict):
     name: str
     active: bool
+    recurrent: NotRequired[bool]
     base_value: float
+    end_date: NotRequired[Optional[date]]
     user_id: int
 
 

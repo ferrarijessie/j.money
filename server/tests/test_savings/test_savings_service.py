@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from api.savings.service import (
@@ -89,6 +91,63 @@ class TestSavingTypeService:
         )
 
         assert result.name == 'Edited Saving Type'
+
+    def test_create_with_end_date(self, client, user_factory):
+        user = user_factory.create()
+        today = datetime.today()
+        end_date = today.replace(year=today.year + 1).date()
+
+        result = SavingTypeService.create({
+            'name': 'Recurrent Saving Type',
+            'active': True,
+            'recurrent': True,
+            'base_value': 100,
+            'end_date': end_date,
+            'user_id': user.id
+        })
+
+        assert isinstance(result, SavingType)
+        assert result.recurrent == True
+        assert result.end_date == end_date
+
+    def test_update_end_date(self, client, saving_type_factory):
+        saving_type = saving_type_factory.create(recurrent=True)
+        end_date = datetime.today().replace(year=datetime.today().year + 1).date()
+
+        result = SavingTypeService.update(
+            saving_type.id,
+            {'end_date': end_date},
+            user_id=saving_type.user_id
+        )
+
+        assert result.end_date == end_date
+
+    def test_update_base_value_updates_future_unused_savings(self, client, saving_type_factory, saving_value_factory):
+        today = datetime.today()
+        saving_type = saving_type_factory.create(recurrent=True, base_value=100)
+        future_saving = saving_value_factory.create(
+            value=100,
+            used=False,
+            type_id=saving_type.id,
+            year=today.year,
+            month=today.month
+        )
+        used_saving = saving_value_factory.create(
+            value=100,
+            used=True,
+            type_id=saving_type.id,
+            year=today.year,
+            month=today.month
+        )
+
+        SavingTypeService.update(
+            saving_type.id,
+            {'base_value': 250},
+            user_id=saving_type.user_id
+        )
+
+        assert SavingValueService.get_one(future_saving.id, user_id=saving_type.user_id).value == 250
+        assert SavingValueService.get_one(used_saving.id, user_id=saving_type.user_id).value == 100
     
     def test_delete_non_existent(self, client, saving_type_factory):
         saving_type = saving_type_factory.create()
@@ -279,3 +338,60 @@ class TestSavingValueService:
         assert len(result) == 2
         assert saving_value_1 in result
         assert saving_value_2 in result
+
+    def test_get_all_by_date_creates_recurrent_saving(self, client, saving_type_factory, user_factory):
+        user = user_factory.create()
+        saving_type = saving_type_factory.create(
+            user_id=user.id,
+            active=True,
+            recurrent=True,
+            base_value=150
+        )
+
+        result = SavingValueService.get_all_by_date(
+            year=datetime.today().year,
+            month=datetime.today().month,
+            user_id=user.id
+        )
+
+        assert len(result) == 1
+        assert result[0].type_id == saving_type.id
+        assert result[0].value == 150
+        assert result[0].used == False
+
+    def test_get_all_by_date_skips_recurrent_past_end_date(self, client, saving_type_factory, user_factory):
+        user = user_factory.create()
+        saving_type_factory.create(
+            user_id=user.id,
+            active=True,
+            recurrent=True,
+            base_value=150,
+            end_date=datetime.today().replace(year=datetime.today().year - 1).date()
+        )
+
+        result = SavingValueService.get_all_by_date(
+            year=datetime.today().year,
+            month=datetime.today().month,
+            user_id=user.id
+        )
+
+        assert result == []
+
+    def test_get_all_by_date_creates_recurrent_before_end_date(self, client, saving_type_factory, user_factory):
+        user = user_factory.create()
+        saving_type = saving_type_factory.create(
+            user_id=user.id,
+            active=True,
+            recurrent=True,
+            base_value=150,
+            end_date=datetime.today().replace(year=datetime.today().year + 1).date()
+        )
+
+        result = SavingValueService.get_all_by_date(
+            year=datetime.today().year,
+            month=datetime.today().month,
+            user_id=user.id
+        )
+
+        assert len(result) == 1
+        assert result[0].type_id == saving_type.id

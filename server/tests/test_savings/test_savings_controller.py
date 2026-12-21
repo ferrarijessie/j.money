@@ -53,6 +53,31 @@ class TestSavingTypeResource:
         assert response.status_code == 201
         assert response_json["name"] == 'New Saving Type'
         assert response_json["active"] == True
+        assert response_json["recurrent"] == False
+        assert response_json["endDate"] is None
+
+    def test_post_recurrent_with_end_date(self, client, user_factory):
+        user = user_factory.create()
+
+        payload = {
+            'name': 'Recurrent Saving Type',
+            'active': True,
+            'recurrent': True,
+            'baseValue': 80,
+            'endDate': '2027-12-31'
+        }
+
+        response = client.post(
+            url_for(SavingTypeResource.endpoint),
+            json=payload,
+            headers={'x-api-key': user.token}
+        )
+        response_json = response.get_json()
+
+        assert response.status_code == 201
+        assert response_json["recurrent"] == True
+        assert response_json["baseValue"] == 80
+        assert response_json["endDate"] == '2027-12-31'
 
 
 class TestSavingTypeIdResource:
@@ -115,6 +140,28 @@ class TestSavingTypeIdResource:
         assert response.status_code == 200
         assert response_json["name"] == 'Edited Saving Type'
         assert response_json["active"] == False
+
+    def test_put_recurrent_and_end_date(self, client, saving_type_factory):
+        saving_type = saving_type_factory.create()
+        payload = {
+            "name": saving_type.name,
+            "active": True,
+            "recurrent": True,
+            "baseValue": 120,
+            "endDate": "2027-06-30"
+        }
+
+        response = client.put(
+            url_for(SavingTypeIdResource.endpoint, typeId=saving_type.id),
+            json=payload,
+            headers={'x-api-key': saving_type.user.token}
+        )
+        response_json = response.get_json()
+
+        assert response.status_code == 200
+        assert response_json["recurrent"] == True
+        assert response_json["baseValue"] == 120
+        assert response_json["endDate"] == "2027-06-30"
 
     def test_delete_non_existent(self, client, user_factory):
         user = user_factory.create()

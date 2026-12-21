@@ -4,7 +4,9 @@ from marshmallow import Schema, fields
 class SavingTypeSchema(Schema):
     name = fields.String(attribute="name")
     active = fields.Boolean(attribute="active")
-    baseValue = fields.Float(attribute="base_value")    
+    recurrent = fields.Boolean(attribute="recurrent", required=False)
+    baseValue = fields.Float(attribute="base_value", required=False)
+    endDate = fields.Date(attribute="end_date", required=False, allow_none=True)
 
 
 class SavingValueReturnSchema(Schema):
@@ -21,7 +23,9 @@ class SavingTypeReturnSchema(Schema):
     id = fields.Integer(attribute="id")
     name = fields.String(attribute="name")
     active = fields.Boolean(attribute="active")
+    recurrent = fields.Boolean(attribute="recurrent")
     baseValue = fields.Float(attribute="base_value")
+    endDate = fields.Date(attribute="end_date", required=False, allow_none=True)
     savingValues = fields.List(fields.Nested(SavingValueReturnSchema), required=False, attribute="saving_values")
 
 

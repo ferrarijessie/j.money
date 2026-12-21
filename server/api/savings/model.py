@@ -7,7 +7,9 @@ class SavingType(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(80), nullable=False)
     active = db.Column(db.Boolean, default=False)
+    recurrent = db.Column(db.Boolean, default=False)
     base_value = db.Column(db.Numeric(precision=10, scale=2))
+    end_date = db.Column(db.Date, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
 
     saving_values = db.relationship('SavingValue', backref='saving_type', cascade="all,delete", lazy=True)
