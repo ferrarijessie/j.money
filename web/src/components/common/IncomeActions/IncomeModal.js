@@ -15,8 +15,8 @@ import { change, reduxForm, Field } from 'redux-form';
 import { connect } from 'react-redux';
 import { toaster, ToasterContainer } from 'baseui/toast';
 
-import { renderField, renderSelectField } from '../formComponents';
-import { gridOverrides, toasterOverrides } from '../styles/globalStyles';
+import { renderField, renderSelectField, renderCheckboxField } from '../formComponents';
+import { gridOverrides, toasterOverrides, checkboxItemOverrides } from '../styles/globalStyles';
 
 import { useIncomePost } from "../../../hooks/incomes/useIncomePost";
 import { useIncomePut } from "../../../hooks/incomes/useIncomePut";
@@ -49,7 +49,8 @@ let IncomeModal = ({
             'year': values.year,
             'month': values.month[0].id,
             'typeId': values.incomeType[0].id,
-            'value': values.value
+            'value': values.value,
+            'received': !!values.received
         };
 
         try {
@@ -71,17 +72,22 @@ let IncomeModal = ({
         }
     };
 
-    const options = incomeTypes?.map(iType => ({
-        label: iType['name'],
-        id: iType['id'],
-        baseValue: iType['baseValue']
-    }));
+    const options = React.useMemo(
+        () => (incomeTypes || []).map(iType => ({
+            label: iType['name'],
+            id: iType['id'],
+            baseValue: iType['baseValue']
+        })),
+        [incomeTypes]
+    );
 
-    const months = moment.months();
-    const monthOptions = months.map((month, index) => ({
-        label: month,
-        id: index+1,
-    }));
+    const monthOptions = React.useMemo(
+        () => moment.months().map((month, index) => ({
+            label: month,
+            id: index+1,
+        })),
+        []
+    );
 
     const onChangeOption = (value, input) => {
         input.onChange(value);
@@ -90,25 +96,46 @@ let IncomeModal = ({
         }
     };
 
+    const handleCheckboxChange = (event, input) => {
+        input.onChange(!!event?.target?.checked);
+    };
+
+    const getReceivedValue = (item) => {
+        if (!item) {
+            return false;
+        }
+        if (typeof item.received === 'boolean') {
+            return item.received;
+        }
+        return !!item.status;
+    };
+
     React.useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
         if (!!income) {
             dispatch(change('incomeForm', 'incomeType', [options.find(e => e.id === income['typeId'])]));
             dispatch(change('incomeForm', 'value', income['value'].toFixed(2)));
             dispatch(change('incomeForm', 'month', [monthOptions.find(m => m.id === income['month'])]));
             dispatch(change('incomeForm', 'year', income['year']));
+            dispatch(change('incomeForm', 'received', getReceivedValue(income)));
         }
         else if (!!incomeTypeInitial) {
             dispatch(change('incomeForm', 'incomeType', [options.find(e => e.id === incomeTypeInitial.id)]));
             dispatch(change('incomeForm', 'value', incomeTypeInitial.baseValue.toFixed(2)));
             dispatch(change('incomeForm', 'month', [monthOptions.find(m => m.id === parseInt(moment().format('MM')))]));
             dispatch(change('incomeForm', 'year', moment().format('YYYY')));
+            dispatch(change('incomeForm', 'received', getReceivedValue(income)));
         }
         else {
             const monthVal = !!selectedMonth ? parseInt(selectedMonth) : parseInt(moment().format('MM'));
             dispatch(change('incomeForm', 'month', [monthOptions.find(m => m.id === monthVal)]));
             dispatch(change('incomeForm', 'year', !!selectedYear ? selectedYear : moment().format('YYYY')));
+            dispatch(change('incomeForm', 'received', false));
         }
-    }, [income, incomeTypeInitial, options, monthOptions, dispatch, selectedMonth, selectedYear]);
+    }, [isOpen, income, incomeTypeInitial, options, monthOptions, dispatch, selectedMonth, selectedYear]);
 
     return (
         <>
@@ -168,6 +195,18 @@ let IncomeModal = ({
                                 component={renderField}
                                 label="Year"
                                 placeholder="Year..."
+                            />
+                        </FlexGridItem>
+                    </FlexGrid>
+
+                    <FlexGrid flexGridColumnCount={2} flexGridColumnGap={"5px"} {...gridOverrides}>
+                        <FlexGridItem {...checkboxItemOverrides}>
+                            <Field
+                                name="received"
+                                type="checkbox"
+                                component={renderCheckboxField}
+                                label="Mark as received"
+                                handleCheckboxChange={handleCheckboxChange}
                             />
                         </FlexGridItem>
                     </FlexGrid>
