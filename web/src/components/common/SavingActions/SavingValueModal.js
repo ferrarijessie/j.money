@@ -12,7 +12,7 @@ import {
 import { KIND as ButtonKind } from "baseui/button";
 import { FlexGrid, FlexGridItem } from "baseui/flex-grid";
 import { toaster, ToasterContainer } from "baseui/toast";
-import { reduxForm, Field, change } from "redux-form";
+import { reduxForm, Field, change, reset } from "redux-form";
 import { connect } from "react-redux";
 
 import { renderField, renderSelectField } from '../formComponents';
@@ -20,6 +20,11 @@ import { gridOverrides, toasterOverrides } from '../styles/globalStyles';
 
 import { useSavingPost } from "../../../hooks/savings/useSavingPost";
 import { useSavingPut } from "../../../hooks/savings/useSavingPut";
+
+const selectedOption = (list, id) => {
+    const match = list.find(option => option.id === id);
+    return match ? [match] : [];
+};
 
 let SavingValueModal = ({
     isOpen,
@@ -69,44 +74,56 @@ let SavingValueModal = ({
         }
     };
 
-    const options = savingTypes?.map(sType => ({
-        label: sType['name'],
-        id: sType['id'],
-        baseValue: sType['baseValue']
-    }));
+    const options = React.useMemo(
+        () => (savingTypes || []).map(sType => ({
+            label: sType['name'],
+            id: sType['id'],
+            baseValue: sType['baseValue']
+        })),
+        [savingTypes]
+    );
 
-    const months = moment.months();
-    const monthOptions = months.map((month, index) => ({
-        label: month,
-        id: index+1,
-    }));
+    const monthOptions = React.useMemo(
+        () => moment.months().map((month, index) => ({
+            label: month,
+            id: index+1,
+        })),
+        []
+    );
 
     const onChangeOption = (value, input) => {
         input.onChange(value);
-        if (value[0].baseValue) {
+        if (value?.[0]?.baseValue) {
             dispatch(change('savingValueForm', 'value', value[0].baseValue.toFixed(2)));
         }
     };
 
     React.useEffect(() => {
+        if (!isOpen) {
+            dispatch(reset('savingValueForm'));
+            return;
+        }
+
         if (!!savingTypeInitial) {
-            dispatch(change('savingValueForm', 'savingType', [options.find(option => option.id === savingTypeInitial.id)]));
+            dispatch(change('savingValueForm', 'savingType', selectedOption(options, savingTypeInitial.id)));
             dispatch(change('savingValueForm', 'value', savingTypeInitial.baseValue?.toFixed(2)));
-            dispatch(change('savingValueForm', 'month', [monthOptions.find(month => month.id === parseInt(moment().format('MM')))]));
+            dispatch(change('savingValueForm', 'month', selectedOption(monthOptions, parseInt(moment().format('MM')))));
             dispatch(change('savingValueForm', 'year', moment().format('YYYY')));
         }
         else if (!!saving) {
-            dispatch(change('savingValueForm', 'savingType', [options.find(option => option.id === saving['typeId'])]));
+            dispatch(change('savingValueForm', 'savingType', selectedOption(options, saving['typeId'])));
             dispatch(change('savingValueForm', 'value', saving['value'].toFixed(2)));
-            dispatch(change('savingValueForm', 'month', [monthOptions.find(month => month.id === parseInt(saving['month']))]));
+            dispatch(change('savingValueForm', 'month', selectedOption(monthOptions, parseInt(saving['month']))));
             dispatch(change('savingValueForm', 'year', parseInt(saving['year'])));
         }
         else {
             const monthVal = !!selectedMonth ? parseInt(selectedMonth) : parseInt(moment().format('MM'));
-            dispatch(change('savingValueForm', 'month', [monthOptions.find(month => month.id === monthVal)]));
+            dispatch(change('savingValueForm', 'savingType', []));
+            dispatch(change('savingValueForm', 'value', ''));
+            dispatch(change('savingValueForm', 'month', selectedOption(monthOptions, monthVal)));
             dispatch(change('savingValueForm', 'year', !!selectedYear ? selectedYear : moment().format('YYYY')));
         }
-    }, [saving, savingTypeInitial, options, monthOptions, dispatch, selectedMonth, selectedYear]);
+    }, [isOpen, saving, savingTypeInitial, options, monthOptions, dispatch, selectedMonth, selectedYear]);
 
     return (
         <>
