@@ -14,20 +14,24 @@ export const renderField = ({ input, label, type, meta: { touched, error } }) =>
     </FormControl>
   );
   
-export const renderSelectField = ({ input, label, options, placeholder, disabled, handleOptionChange, meta: { touched, error } }) => (
-  <FormControl label={label} error={touched && error && error}>
-      <Select
-          options={options}
-          value={input.value}
-          size={InputSize.compact}
-          onChange={({ value }) => handleOptionChange(value, input)}
-          placeholder={!input.value ? placeholder : null}
-          labelKey="label"
-          valueKey="id"
-          disabled={disabled}
-      />
-  </FormControl>
-);
+export const renderSelectField = ({ input, label, options, placeholder, disabled, handleOptionChange, meta: { touched, error } }) => {
+  const selectValue = Array.isArray(input.value) ? input.value.filter(Boolean) : [];
+
+  return (
+    <FormControl label={label} error={touched && error && error}>
+        <Select
+            options={options}
+            value={selectValue}
+            size={InputSize.compact}
+            onChange={({ value }) => handleOptionChange(value, input)}
+            placeholder={!selectValue.length ? placeholder : null}
+            labelKey="label"
+            valueKey="id"
+            disabled={disabled}
+        />
+    </FormControl>
+  );
+};
 
 export const renderCheckboxField = ({ input, label, handleCheckboxChange, meta: { touched, error } }) => (
     <Checkbox

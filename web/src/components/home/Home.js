@@ -551,7 +551,7 @@ const Home = () => {
             <ExpenseModal 
                 isOpen={isExpenseModalOpen}
                 onClose={onCloseModal}
-                expense={selectedItem}
+                expense={selectedItem?.model === "expense" ? selectedItem : null}
                 reload={reload}
                 expenseTypes={expenseTypes}
                 selectedMonth={selectedMonth}
@@ -561,7 +561,7 @@ const Home = () => {
             <IncomeModal 
                 isOpen={isIncomeModalOpen}
                 onClose={onCloseModal}
-                income={selectedItem}
+                income={selectedItem?.model === "income" ? selectedItem : null}
                 reload={reload}
                 incomeTypes={incomeTypes}
                 selectedMonth={selectedMonth}
@@ -571,7 +571,7 @@ const Home = () => {
             <SavingValueModal 
                 isOpen={isSavingModalOpen}
                 onClose={onCloseModal}
-                saving={selectedItem}
+                saving={selectedItem?.model === "saving" ? selectedItem : null}
                 reload={reload}
                 savingTypes={savingTypes}
                 selectedMonth={selectedMonth}
